@@ -8,11 +8,11 @@ def load_idx(path):
         output = f.read()          # the whole decompressed IDX file as bytes
     return output
 
-def get_image_raw(n,rows,cols,data):
-    pix_ct = rows * cols #pixel count
+def get_image_raw(n,pix_ct,data):
     pix_start = 16 + n * pix_ct
-    image_raw = list(data[pix_start:pix_start+pix_ct])
-    return image_raw
+    image_raw_list = np.array(list(data[pix_start:pix_start+pix_ct])) 
+    image_raw_scaled = image_raw_list / 255
+    return image_raw_scaled
 
 def get_image_label(n,labels):
     label_start = 8 + n
@@ -43,6 +43,7 @@ if __name__ == "__main__":
     cols  = int.from_bytes(data[12:16], "big")
     print(magic, count, rows, cols)   # expect 2051 60000 28 28
 
+    pix_ct = rows * cols
 
     magic_l = int.from_bytes(labels[0:4], "big")
     count_l = int.from_bytes(labels[4:8], "big")
@@ -50,10 +51,12 @@ if __name__ == "__main__":
 
     for n in range(20):
 
-        image_raw = get_image_raw(n,rows,cols,data)
+        image_raw = get_image_raw(n,pix_ct,data)
         image_label = get_image_label(n,labels)
         # show_image(image_raw,rows,cols)
 
         print(f"Label is: {image_label}")
 
         show_image_window(image_raw,rows,cols,image_label)
+
+        # sadfsadfasdf

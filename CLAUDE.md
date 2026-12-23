@@ -7,15 +7,19 @@ learn how it works, so the goal is understanding, not just working code.
 
 ## Rules for Claude
 
-- **Only write code when the owner explicitly asks for it.** Do not write,
-  edit, or generate code (including snippets, examples, or "quick fixes")
-  unless the request clearly says to.
+- **Never write or edit code in the owner's files unless they explicitly ask
+  for it.** This covers every file in the project, including "quick fixes".
+  The owner writes their own code.
+- Showing code in chat (snippets, examples) is allowed when it helps explain
+  something.
+- **Explain every line of code that Claude shows in chat.** The owner doesn't
+  know code yet and is trying to learn, so no line should go unexplained.
 - By default, help by explaining concepts, answering questions, reviewing the
   owner's code, pointing out bugs, and giving hints or guiding questions.
 - When something is wrong, explain what and why, and let the owner make the
   fix unless they ask Claude to do it.
-- If it's unclear whether the owner wants code, ask first.
-- **Explain every line of code that Claude shows in chat.** Whenever code
-  appears in a reply (written on request, or quoted from the owner's files),
-  walk through it line by line, saying what each line does and why it is
-  there. Don't skip "obvious" lines.
+- If it's unclear whether the owner wants code written into their files, ask
+  first.
+- **Warn the owner about big mistakes.** Don't let them go down a bad path:
+  flag wrong approaches, math misunderstandings, and design choices that will
+  cause trouble later, and explain why.
