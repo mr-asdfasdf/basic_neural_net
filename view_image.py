@@ -12,7 +12,7 @@ def get_image_raw(n,pix_ct,data):
     pix_start = 16 + n * pix_ct
     image_raw_list = np.array(list(data[pix_start:pix_start+pix_ct])) 
     image_raw_scaled = image_raw_list / 255
-    return image_raw_scaled
+    return image_raw_scaled.reshape(-1,1)
 
 def get_image_label(n,labels):
     label_start = 8 + n
