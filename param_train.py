@@ -163,6 +163,21 @@ if __name__ == "__main__":
     #       3) Use the average gradients of bath to modify the parameters based of the learning rate
 
     # ----------------------------
+    # Plotting live cost function, as training happens
+    # ---------------------------- 
+    smoothing_window = 100
+    cost_history = []
+    smooth_cost_history = []
+    plt.ion()
+    fig, fig_cost = plt.subplots()
+    curve, = fig_cost.plot([], [])
+    smooth_curve, = fig_cost.plot([], [])
+    fig_cost.set_xlabel("step")
+    fig_cost.set_ylabel("avg cost")
+    fig_cost.set_ylim(0, 0.15)
+    fig_cost.set_xlim(0, num_steps)
+
+    # ----------------------------
     # TRAINING LOOP, runs once for each training step, runs {num_steps} times
     # ---------------------------- 
     for s in range(num_steps):    
@@ -266,6 +281,18 @@ if __name__ == "__main__":
         print(f"s is {s}, avg_c is {avg_c_img}") 
         # print(avg_Pc_Pw) 
 
+        # Plot live cost function results
+        cost_history.append(avg_c_img)
+        smooth_cost_history.append(np.mean(cost_history[-smoothing_window:]))
+        if s % 20 == 0:
+            curve.set_data(range(len(cost_history)), cost_history)
+            smooth_curve.set_data(range(len(smooth_cost_history)), smooth_cost_history)
+            fig_cost.relim()
+            # fig_cost.autoscale_view(scaley=False)
+            fig_cost.set_title(f"Training Step = {s}   Cost = {smooth_cost_history[-1]:.4f}")
+            plt.pause(0.001)
+
+
         # Update parameters based off the average gradients and learning rate for this training step
         for L in range (num_layers, 0 , -1):
             w[L] = w[L] - avg_Pc_Pw[L] * learning_rate
@@ -279,3 +306,6 @@ if __name__ == "__main__":
     # Once all training steps are complete export and save the final parameters 
     with open(export_file_name, "wb") as f:
         pickle.dump((w,b), f)
+
+    plt.ioff()
+    plt.show()
