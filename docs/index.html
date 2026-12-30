@@ -25,7 +25,7 @@
       </ul>
       <p class="purpose">AI usage:</p>
       <ul class="purpose">
-        <li>The underlying neural net and its training and testing code were written by hand.</li>
+        <li class="by-hand">The underlying neural net and its training and testing code were written by hand.</li>
         <li>The visualizations and website were 100% vibe coded.</li>
       </ul>
       <ol class="story">
@@ -104,7 +104,7 @@
             <div class="buttons">
               <button id="start" class="primary" type="submit">Start training</button>
               <button id="pause" type="button" hidden>Pause</button>
-              <button id="stop" type="button" hidden>Stop and test</button>
+              <button id="stop" type="button" hidden>Stop</button>
               <button id="reset-all" type="button">Reset</button>
             </div>
             <label class="check"><input id="slow" type="checkbox"> Slow motion, to see the first steps</label>
@@ -154,11 +154,14 @@
 
     <section aria-labelledby="test-heading">
       <h2 id="test-heading">2. Test Your Neural Net</h2>
-      <p id="test-intro">Train a network first. Then you can test it here on images it has never seen.</p>
+      <p id="untrained-warning" role="status"><b>Warning: this network isn't trained yet, so its guesses are just random.</b>
+        <a href="#train-heading">Train it in section 1</a> first, then come back here to test it.</p>
+      <div id="test-mode">
+      <p id="test-intro"></p>
       <form id="test-form" hidden>
         <div class="field">
           <label for="test-count">Number of Images to Test</label>
-          <input id="test-count" type="number" min="1" max="10000" step="1" value="100" required>
+          <input id="test-count" type="number" min="1" max="10000" step="1" value="1000" required>
           <small>Up to 10,000.</small>
         </div>
         <div class="field">
@@ -172,19 +175,35 @@
 
       <div id="test-view" hidden>
         <p id="score" role="status"></p>
+        <p class="tip tip-try"><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M39 6H2M8 1 2 6l6 5"/></svg>
+          <b>Try this:</b> tweak the neural net's layer architecture and training settings in <a href="#train-heading">section 1</a> to see if you can reach &gt;95% accuracy.</p>
       </div>
 
       <h3 id="test-title"></h3>
-      <div id="test-net" class="net" role="group" aria-label="Diagram of the network guessing a digit"></div>
-      <div class="keys"></div>
+      </div>
 
-      <div id="math-view">
+      <div id="draw-mode" hidden>
+      <p id="draw-intro">Your trained network guesses again with every move of your mouse. Draw the digit big and in the middle, like the images it trained on.</p>
+      <form id="draw-form">
+        <div class="tools" role="radiogroup" aria-label="Drawing tool">
+          <label><input id="tool-draw" type="radio" name="tool" checked>Draw</label>
+          <label><input id="tool-erase" type="radio" name="tool">Erase</label>
+        </div>
+        <button id="draw-clear" type="button">Clear</button>
+      </form>
+      </div>
+
+      <div id="test-net" class="net" role="group" aria-label="Diagram of the network guessing a digit"></div>
+      <div id="test-keys" class="keys"></div>
+      <button id="mode-toggle" type="button"><b></b><span></span></button>
+
+      <div class="math-view">
         <h3>Activation Example: In Layer 1, How Each Neuron in a[1] Is Calculated</h3>
         <p>Each pixel of the image is multiplied by its matching weight. All of those results are summed, the bias is added,
           and sigmoid squashes the total to between 0 and 1.</p>
         <p id="math-hint">The image and its numbers get filled in when you test your trained network.</p>
         <div class="math-scroll" tabindex="0" role="group" aria-label="Table of how each layer 1 neuron is calculated">
-          <table id="neuron-math"></table>
+          <table id="neuron-math" class="neuron-math"></table>
         </div>
       </div>
 

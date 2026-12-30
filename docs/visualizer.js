@@ -184,6 +184,7 @@ function createVisualizer(net, neuronCt, training) {
   vis.guess.pic.innerHTML = "";
 
   vis.target = addColumn(net, "strip", "short", training ? "Training<br>Target" : "Target", `The "correct answer",<br>What a[${last}] should be`);
+  vis.target.col.classList.add("target");
   addDigits(vis.target.pic);
   return vis;
 }
@@ -204,9 +205,12 @@ function drawBlank(vis) {
   paintPicture(vis.image.canvas, () => 0, activationColor, true);
   vis.neuronCt.forEach((count, i) => paintNeurons(vis.a[i].canvas, Array(count).fill(1)));
   paintNeurons(vis.target.canvas, Array(OUTPUTS).fill(0));
+  vis.guess.pic.textContent = "";
+  vis.guess.foot.textContent = "";
 }
 
-// Draws one image, what every neuron did with it, and the guess
+// Draws one image, what every neuron did with it, and the guess.
+// {label} is the correct answer, or null for a drawing, which doesn't have one
 function drawImage(vis, a, label) {
   const output = a[a.length - 1];
   const guess = argmax(output);
@@ -214,6 +218,10 @@ function drawImage(vis, a, label) {
   for (let i = 0; i < a.length; i++) paintNeurons(vis.a[i].canvas, a[i]);
   paintNeurons(vis.target.canvas, Array.from({ length: OUTPUTS }, (_, d) => (d === label ? 1 : 0)));
   vis.guess.pic.textContent = guess;
+  if (label === null) {
+    vis.guess.foot.textContent = "";
+    return;
+  }
   const correct = guess === label;
   vis.guess.foot.innerHTML = `<span class="verdict ${correct ? "right" : "wrong"}">${correct ? "Correct!" : "Wrong!"}</span>
     Correct answer: ${label}<br>Cost ("error") of this guess: ${imageCost(output, label).toFixed(4)}`;
@@ -254,7 +262,9 @@ function createNeuronMath(table, neuronCt, w1, b1) {
     ${heading("Input Image", "28 x 28 = 784 pixels")}<td></td>
     ${heading("Layer 1 Weights", "Each column of w[1] is<br>rearranged into its own<br>28 x 28 weight matrix")}<td></td>
     ${heading("Result", "")}<td></td>${heading("Sum", "")}<td></td>${heading("Bias", "")}<td></td>${heading("z", "")}<td></td>
-    ${heading("Layer 1<br>Activations", `Layer 1<br>neurons<br>a[1]: ${neuronCt[1]} x 1`)}<td></td>
+    ${heading("Layer 1<br>Activations", `Layer 1<br>neurons<br>a[1]: ${neuronCt[1]} x 1`)}
+    <td class="note"><div class="tip tip-a1"><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M39 6H2M8 1 2 6l6 5"/></svg>
+      <b>Watch this:</b> these are the same neurons as the Layer 1 Activations vector, a[1].</div></td>
     </tr></thead><tbody></tbody>`;
 
   const limit = getLimit(w1);

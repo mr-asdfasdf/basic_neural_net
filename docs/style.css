@@ -41,6 +41,7 @@ small, .hint { color: var(--muted); font-size: 13px; }
 .purpose { margin: 0 0 4px; }
 p.purpose { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 ul.purpose { margin-bottom: 14px; padding-left: 22px; }
+.by-hand { color: #c81e1e; font-weight: 700; }
 .story { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px 20px; margin: 20px 0 0; padding: 0; list-style: none; }
 .story p { margin: 4px 0 0; font-size: 14px; }
 .shots { display: flex; flex-direction: column; gap: 6px; height: 290px; margin-bottom: 12px; }
@@ -169,13 +170,16 @@ progress { width: 100%; height: 8px; accent-color: #0b7a75; }
 #test-form .field { width: 210px; }
 #test-form button { margin-top: 25px; }
 #test-error { color: #b3261e; font-size: 14px; }
-#score { margin: 24px 0 12px; font-size: 22px; font-weight: 600; }
+#test-view { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 60px; margin: 24px 0 12px; }
+.tip-try { max-width: 380px; }
+.tip-try svg { right: calc(100% + 9px); top: calc(50% - 6px); width: 38px; height: 12px; }
+#score { margin: 0; font-size: 22px; font-weight: 600; }
 /* The box for flipping through images. It stays in the bottom right corner of the screen while section 2 is scrolled.
    It is the last thing in the section, so at the very bottom it sits below the table instead of covering it */
 .browse { position: sticky; bottom: 16px; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   width: 320px; max-width: 100%; margin: 24px 0 0 auto; padding: 14px 16px; background: #eef7f7; border: 2px solid var(--link);
   border-radius: 14px; box-shadow: 0 6px 24px rgb(27 31 53 / .16); }
-#test-view[hidden] ~ .browse { display: none; }
+section:has(#test-view[hidden]) .browse, section:has(#test-mode[hidden]) .browse { display: none; }
 #position { order: -1; }
 #position, .key-hint, .browse .check { grid-column: 1 / -1; justify-self: center; }
 .key-hint { text-align: center; font-size: 14px; }
@@ -183,22 +187,54 @@ progress { width: 100%; height: 8px; accent-color: #0b7a75; }
 #position small { display: block; font-weight: 400; }
 kbd { display: inline-block; min-width: 30px; padding: 2px 6px; border: 1px solid #8791a1; border-bottom-width: 3px; border-radius: 5px; background: #fff; font: inherit; text-align: center; }
 
+/* The big button that switches section 2 between test images and drawing by hand */
+#mode-toggle { flex: 0 1 400px; min-height: 100px; margin: 0 auto; padding: 14px 24px; border: 0; border-radius: 18px; background: #3cc46a; color: var(--ink);
+  box-shadow: 0 6px 20px rgb(60 196 106 / .4); }
+/* Only appears once a network has been tested. In live mode it always stays, so there is a way back */
+section:has(#test-mode:not([hidden]) #test-view[hidden]) #mode-toggle { display: none; }
+#mode-toggle:hover { background: #2fb35c; }
+#mode-toggle.back { background: #ffc078; box-shadow: 0 6px 20px rgb(255 192 120 / .5); }
+#mode-toggle.back:hover { background: #ffb05a; }
+#mode-toggle b { display: block; font-size: 23px; font-weight: 750; line-height: 1.25; }
+#mode-toggle span { font-size: 15px; }
+
+/* Drawing. The input image is much bigger in section 2, so there is room to draw on it */
+#test-intro:empty { display: none; }
+#untrained-warning { width: fit-content; max-width: 100%; padding: 12px 16px; background: #fff1d6; border: 2px solid #e08a00; border-radius: 10px; }
+#draw-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 16px 0 8px; }
+.tools { display: flex; }
+.tools label { position: relative; display: flex; align-items: center; min-height: 38px; padding: 4px 18px; border: 1px solid #8791a1; cursor: pointer; }
+.tools label:first-child { border-radius: 10px 0 0 10px; }
+.tools label:last-child { border-left: 0; border-radius: 0 10px 10px 0; }
+.tools label:has(:checked) { background: var(--link); border-color: var(--link); color: #fff; font-weight: 600; }
+.tools label:has(:focus-visible) { outline: 3px solid royalblue; outline-offset: 2px; z-index: 1; }
+.tools input { position: absolute; opacity: 0; pointer-events: none; }
+#test-net .image:not(.guess) { flex-basis: 280px; }
+#test-net .image:not(.guess) .pic { width: 280px; height: 280px; }
+#test-net .image:not(.guess) .foot { margin-top: -80px; }
+#test-net.drawable .target { display: none; }      /* A drawing has no correct answer to compare with */
+#test-net.drawable .image:not(.guess) canvas { cursor: crosshair; touch-action: none; }
+
 /* How each neuron in a[1] is calculated, one row per neuron */
-#math-view { margin-top: 32px; }
-#math-view p { max-width: 95ch; margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
+.math-view { margin-top: 32px; }
+.math-view p { max-width: 95ch; margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
 /* Pink outline around the layer 1 activations, the second to last column */
-#neuron-math tr > :nth-last-child(2) { border: solid var(--a1); border-width: 0 2px; }
-#neuron-math thead tr > :nth-last-child(2) { padding-top: 8px; border-top-width: 2px; border-radius: 10px 10px 0 0; }
-#neuron-math tbody tr:last-child > :nth-last-child(2) { border-bottom-width: 2px; border-radius: 0 0 10px 10px; }
-#neuron-math .value { padding-left: 16px; }
+.neuron-math tr > :nth-last-child(2) { border: solid var(--a1); border-width: 0 2px; }
+.neuron-math thead tr > :nth-last-child(2) { padding-top: 8px; border-top-width: 2px; border-radius: 10px 10px 0 0; }
+.neuron-math tbody tr:last-child > :nth-last-child(2) { border-bottom-width: 2px; border-radius: 0 0 10px 10px; }
+.neuron-math .value { padding-left: 16px; text-align: left; }
+/* The note sits in the empty heading above the last column, with its arrow pointing at the pink outline */
+.neuron-math .note { padding: 8px 0 8px 52px; vertical-align: middle; white-space: normal; }
+.tip-a1 { width: 210px; }
+.tip-a1 svg { right: calc(100% + 7px); top: calc(50% - 6px); width: 38px; height: 12px; }
 .math-scroll { overflow-x: auto; }
-#neuron-math { min-width: 1000px; max-width: 1300px; width: 100%; border-collapse: separate; border-spacing: 0; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
-#neuron-math th { padding: 0 6px 8px; vertical-align: bottom; font-size: 12px; font-weight: 400; line-height: 1.35; }
-#neuron-math th b { display: block; font-size: 13px; }
-#neuron-math td { padding: 5px 6px; white-space: nowrap; }
-#neuron-math tbody th { padding: 5px 6px; vertical-align: middle; white-space: nowrap; font-size: 13px; }
-#neuron-math canvas { display: block; width: 100px; height: 100px; margin: 0 auto; border: 1px solid var(--line); border-radius: 12px; }
-#neuron-math canvas.neuron { width: 60px; height: 60px; border: 0; border-radius: 0; }
+.neuron-math { min-width: 1160px; max-width: 1460px; width: 100%; border-collapse: separate; border-spacing: 0; text-align: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.neuron-math th { padding: 0 6px 8px; vertical-align: bottom; font-size: 12px; font-weight: 400; line-height: 1.35; }
+.neuron-math th b { display: block; font-size: 13px; }
+.neuron-math td { padding: 5px 6px; white-space: nowrap; }
+.neuron-math tbody th { padding: 5px 6px; vertical-align: middle; white-space: nowrap; font-size: 13px; }
+.neuron-math canvas { display: block; width: 100px; height: 100px; margin: 0 auto; border: 1px solid var(--line); border-radius: 12px; }
+.neuron-math canvas.neuron { width: 60px; height: 60px; border: 0; border-radius: 0; }
 
 @media (max-width: 1100px) {
   .pics-row { display: block; }
@@ -208,6 +244,7 @@ kbd { display: inline-block; min-width: 30px; padding: 2px 6px; border: 1px soli
 }
 
 @media (max-width: 900px) {
+  .tip-try svg { display: none; }
   body { padding: 20px 16px 48px; }
   .train { grid-template-columns: minmax(0, 1fr); }
   .browse { padding: 10px; gap: 8px; }
