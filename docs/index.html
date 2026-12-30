@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create, Train, and Test a Neural Network</title>
+  <meta name="description" content="Train a small neural network to read handwritten digits, right in your browser, and watch its weights change as it learns.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Create, Train, and Test a Neural Network</h1>
+    <p>Teach a small network to read handwritten digits, and watch its weights change as it learns.
+      Then test it on images it has never seen. Everything runs in your browser.
+      <a href="https://github.com/mr-asdfasdf/basic_neural_net">See the original Python code</a></p>
+  </header>
+
+  <main>
+    <section aria-labelledby="about-heading">
+      <h2 id="about-heading">Project Purpose and AI Use</h2>
+      <p class="purpose">I made this project to:</p>
+      <ul class="purpose">
+        <li>Learn how neural nets work</li>
+        <li>Get more comfortable with Python coding</li>
+      </ul>
+      <p class="purpose">AI usage:</p>
+      <ul class="purpose">
+        <li class="by-hand">The underlying neural net and its training and testing code were written by hand.</li>
+        <li>The visualizations and website were 100% vibe coded.</li>
+      </ul>
+      <ol class="story">
+        <li>
+          <div class="shots">
+            <a href="images/logo.jpg" class="small"><img src="images/logo.jpg" alt="3Blue1Brown logo"></a>
+            <a href="images/videos.jpg"><img src="images/videos.jpg" alt="List of the four 3Blue1Brown deep learning videos: what a neural network is, gradient descent, backpropagation, and backpropagation calculus"></a>
+          </div>
+          <h3>1. Watched the Videos</h3>
+          <p>I watched these four <a href="https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi">3Blue1Brown videos</a> on neural networks.</p>
+        </li>
+        <li>
+          <div class="shots">
+            <a href="images/notes.jpg"><img src="images/notes.jpg" alt="Handwritten notes with the partial derivatives and matrices for a neural network"></a>
+          </div>
+          <h3>2. Worked Out the Math</h3>
+          <p>I worked out how to turn forward propagation, backward propagation, and gradient descent into functions, and how to organize the data structures for coding. Then I wrote out the partial derivatives.</p>
+        </li>
+        <li>
+          <div class="shots">
+            <a href="images/train-code.png"><img src="images/train-code.png" alt="The start of neural_train.py in a code editor"></a>
+            <a href="images/test-code.png"><img src="images/test-code.png" alt="The start of neural_test.py in a code editor"></a>
+          </div>
+          <h3>3. Wrote the Neural Net by Hand</h3>
+          <p>I wrote the two main scripts, <b>neural_train.py</b> and <b>neural_test.py</b>, by hand to force myself to learn the concepts and practice Python. I only asked Claude for help when I ran into an error I couldn't resolve.</p>
+        </li>
+        <li>
+          <div class="shots whole">
+            <a href="images/visualizer.png"><img src="images/visualizer.png" alt="The Python visualizer showing the network correctly guessing a handwritten 5"></a>
+          </div>
+          <h3>4. Vibe Coded a Visualizer</h3>
+          <p>Then I used Claude to vibe code <b>neural_visualizer.py</b>, which shows what is happening inside <b>neural_train.py</b> and <b>neural_test.py</b> as the neural net trains and is tested.</p>
+        </li>
+        <li>
+          <div class="shots whole">
+            <a href="images/website.png"><img src="images/website.png" alt="The training section of this website after training a network"></a>
+          </div>
+          <h3>5. Vibe Coded This Website</h3>
+          <p>Last, I used Claude to convert the code from Python into JavaScript and used Claude to make this website.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="train-heading">
+      <h2 id="train-heading">1. Create Your Neural Net Architecture and Train It</h2>
+      <div class="train">
+        <div class="controls">
+          <form id="settings">
+            <fieldset id="fields">
+              <div class="field">
+                <span class="label" id="layers-label">Neurons in Each Layer</span>
+                <div id="layers" role="group" aria-labelledby="layers-label"></div>
+                <small>Each layer can have 1 to 128 neurons.</small>
+              </div>
+              <div class="field">
+                <label for="steps">Training Steps</label>
+                <input id="steps" type="number" min="1" max="100000" step="1" value="4000" required>
+                <small>How many times the weights get updated.</small>
+              </div>
+              <div class="field">
+                <label for="batch">Batch Size</label>
+                <input id="batch" type="number" min="1" max="1000" step="1" value="100" required>
+                <small>Images averaged together for each step.</small>
+              </div>
+              <div class="field">
+                <label for="rate">Learning Rate</label>
+                <input id="rate" type="number" min="0.0001" max="100" step="any" value="5" required>
+                <small>How far the weights move each step.</small>
+              </div>
+              <div class="field">
+                <label for="seed">Randomness Seed</label>
+                <input id="seed" type="number" min="0" max="4294967295" step="1" value="199" required>
+                <small>The same seed and settings always train the same network.</small>
+              </div>
+            </fieldset>
+            <div class="buttons">
+              <button id="start" class="primary" type="submit">Start training</button>
+              <button id="pause" type="button" hidden>Pause</button>
+              <button id="stop" type="button" hidden>Stop</button>
+              <button id="reset-all" type="button">Reset</button>
+            </div>
+            <label class="check"><input id="slow" type="checkbox"> Slow motion, to see the first steps</label>
+          </form>
+
+          <div class="progress">
+            <p id="status" role="status">Ready to train.</p>
+            <progress id="progress" max="1" value="0" aria-label="Training progress"></progress>
+          </div>
+        </div>
+
+        <div id="train-view">
+          <div class="pics-box">
+            <h3>Layer 1 Weights (Just Visually Rearranged)</h3>
+            <p id="pics-note"></p>
+            <div class="pics-row">
+              <div id="pics"></div>
+              <p class="tip tip-left"><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M39 6H2M8 1 2 6l6 5"/></svg>
+                <b>Watch this:</b> as the network trains, these weights go from pure randomness to “shapes”.</p>
+            </div>
+          </div>
+          <div class="live">
+            <div class="live-net">
+              <h3 id="net-title">Starting Weights, Before Training</h3>
+              <div id="train-net" class="net" tabindex="0" role="group" aria-label="Diagram of the network during training"></div>
+            </div>
+            <div class="cost">
+              <div class="cost-head">
+                <h3>Gradient Descent<small>Cost at each step (lower is better)</small></h3>
+                <div class="legend">
+                  <span><i style="background:#bccbf5"></i>Batch average</span>
+                  <span><i style="background:#2b50c8"></i>Smoothed, last 100 steps</span>
+                </div>
+              </div>
+              <div class="plot">
+                <canvas id="plot" role="img" aria-label="Line chart of cost at each training step"></canvas>
+                <div id="tooltip" hidden></div>
+              </div>
+              <h3 id="param-total"></h3>
+              <table id="param-math"><tbody></tbody></table>
+            </div>
+          </div>
+          <div class="keys"></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="test-heading">
+      <h2 id="test-heading">2. Test Your Neural Net</h2>
+      <p id="untrained-warning" role="status"><b>Warning: this network isn't trained yet, so its guesses are just random.</b>
+        <a href="#train-heading">Train it in section 1</a> first, then come back here to test it.</p>
+      <div id="test-mode">
+      <p id="test-intro"></p>
+      <form id="test-form" hidden>
+        <div class="field">
+          <label for="test-count">Number of Images to Test</label>
+          <input id="test-count" type="number" min="1" max="10000" step="1" value="1000" required>
+          <small>Up to 10,000.</small>
+        </div>
+        <div class="field">
+          <label for="test-seed">Randomness Seed</label>
+          <input id="test-seed" type="number" min="0" max="4294967295" step="1" value="199" required>
+          <small>Picks which images get tested.</small>
+        </div>
+        <button id="test-run" class="primary" type="submit">Test my network</button>
+        <span id="test-error" role="alert"></span>
+      </form>
+
+      <div id="test-view" hidden>
+        <p id="score" role="status"></p>
+        <p class="tip tip-try"><svg viewBox="0 0 40 12" aria-hidden="true"><path d="M39 6H2M8 1 2 6l6 5"/></svg>
+          <b>Try this:</b> tweak the neural net's layer architecture and training settings in <a href="#train-heading">section 1</a> to see if you can reach &gt;95% accuracy.</p>
+      </div>
+
+      <h3 id="test-title"></h3>
+      </div>
+
+      <div id="draw-mode" hidden>
+      <p id="draw-intro">Your trained network guesses again with every move of your mouse. Draw the digit big and in the middle, like the images it trained on.</p>
+      <form id="draw-form">
+        <div class="tools" role="radiogroup" aria-label="Drawing tool">
+          <label><input id="tool-draw" type="radio" name="tool" checked>Draw</label>
+          <label><input id="tool-erase" type="radio" name="tool">Erase</label>
+        </div>
+        <button id="draw-clear" type="button">Clear</button>
+      </form>
+      </div>
+
+      <div id="test-net" class="net" role="group" aria-label="Diagram of the network guessing a digit"></div>
+      <div id="test-keys" class="keys"></div>
+      <button id="mode-toggle" type="button"><b></b><span></span></button>
+
+      <div class="math-view">
+        <h3>Activation Example: In Layer 1, How Each Neuron in a[1] Is Calculated</h3>
+        <p>Each pixel of the image is multiplied by its matching weight. All of those results are summed, the bias is added,
+          and sigmoid squashes the total to between 0 and 1.</p>
+        <p id="math-hint">The image and its numbers get filled in when you test your trained network.</p>
+        <div class="math-scroll" tabindex="0" role="group" aria-label="Table of how each layer 1 neuron is calculated">
+          <table id="neuron-math" class="neuron-math"></table>
+        </div>
+      </div>
+
+      <div class="browse">
+        <button id="prev" class="primary" type="button">← Previous</button>
+        <span id="position"></span>
+        <button id="next" class="primary" type="button">Next →</button>
+        <span class="key-hint">Press <kbd>←</kbd> <kbd>→</kbd> on your keyboard to flip through the test images</span>
+        <label class="check"><input id="wrong-only" type="checkbox"> Only wrong guesses</label>
+      </div>
+    </section>
+  </main>
+
+  <script src="network.js"></script>
+  <script src="visualizer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
