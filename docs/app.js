@@ -38,14 +38,14 @@ function showLayers() {
     text.textContent = number;
     return text;
   };
-  addRow("Input pixels", fixedNumber(784));
+  addRow("Input Pixels", fixedNumber(784));
   hidden.forEach((neurons, i) => {
     const input = document.createElement("input");
     Object.assign(input, { type: "number", min: 1, max: 128, step: 1, required: true, value: neurons });
     input.oninput = () => { hidden[i] = input.value; showPreview(); };
     addRow(`Layer ${i + 1}`, input);
   });
-  addRow("Output digits", fixedNumber(10));
+  addRow("Output Digits", fixedNumber(10));
 
   const buttons = document.createElement("div");
   box.append(buttons);
@@ -264,6 +264,7 @@ $("plot").onpointermove = (event) => {
 };
 $("plot").onpointerleave = () => { hover = null; showPlot(); };
 new ResizeObserver(showPlot).observe($("plot"));
+document.fonts.ready.then(showPlot);       // The plot is a picture, so redraw it once its font has downloaded
 
 // ------------------------------------
 // TESTING, same as neural_test.py
