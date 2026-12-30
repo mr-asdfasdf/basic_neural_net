@@ -7,8 +7,8 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from param_train import load_idx, calc_activations, get_image_raw, get_image_label, show_image_window    # Import functions
-from param_train import pix_ct, num_levels, neuron_ct, one_hot_vec, rows, cols   # Import variables
+from neural_train import load_idx, calc_activations, get_image_raw, get_image_label, show_image_window    # Import functions
+from neural_train import pix_ct, num_levels, neuron_ct, one_hot_vec, rows, cols   # Import variables
 import pickle
 from neural_visualizer import create_visualizer, update_weights, browse_results
 # -------------------------------------

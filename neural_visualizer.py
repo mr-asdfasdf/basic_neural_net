@@ -1,13 +1,13 @@
 # -------------------------------------------------
 # -------------------------------------------------
-# Functions to draw the neural net, shared by param_train.py and param_test.py
+# Functions to draw the neural net, shared by neural_train.py and neural_test.py
 #
 # Layout, left to right:
 #   image | a[0] | w[1] | a[1] | w[2] | a[2] | w[3] | a[3] | guess
 # Along the bottom, only during training:
 #   w[1] again, with each Layer 1 neuron's weights drawn as a picture the shape of the image
 #
-# IMPORTANT: do not import param_train.py or param_test.py in this file.
+# IMPORTANT: do not import neural_train.py or neural_test.py in this file.
 # They import this file, so importing them back would make a circle.
 # -------------------------------------------------
 # -------------------------------------------------
@@ -219,8 +219,8 @@ def add_target(fig, left, neuron_ct, title):
 def add_cost_plot(window, total_width, num_steps):
     total_height = main_height + strip_height
     plot_left = total_width - cost_plot_width - 0.24        # Inches, puts the plot against the right side of the window
-    plot_bottom = strip_height + 1.3                        # Inches
-    plot_height = 2.9                                       # Inches
+    plot_bottom = strip_height + 2.75                       # Inches, leaves room below for the note and the parameter math
+    plot_height = 2.15                                      # Inches
 
     # Dividing by the window's size turns inches into fractions
     box = window.add_axes([plot_left / total_width, plot_bottom / total_height, cost_plot_width / total_width, plot_height / total_height])
@@ -235,12 +235,14 @@ def add_cost_plot(window, total_width, num_steps):
     smooth_curve, = box.plot([], [], color="navy", linewidth=1.8, label="Smoothed Cost")
     box.legend(fontsize=8, loc="upper right")
 
-    # Step count and current cost, in big text above the plot
-    step_text = box.text(0.5, 1.21, f"Step: 0 of {num_steps:,}", fontsize=13, fontweight="bold", ha="center", transform=box.transAxes)
-    cost_text = box.text(0.5, 1.04, "Current Cost:", fontsize=11, ha="center", transform=box.transAxes)
+    # Title, step count, and current cost, in big text above the plot
+    # Heights are inches above the plot, divided by {plot_height} because 1 is the top of the plot and 0 is the bottom
+    box.text(0.5, 1 + 0.73 / plot_height, "Gradient Descent", fontsize=13, fontweight="bold", ha="center", transform=box.transAxes)
+    step_text = box.text(0.5, 1 + 0.49 / plot_height, f"Step: 0 of {num_steps:,}", fontsize=11, ha="center", transform=box.transAxes)
+    cost_text = box.text(0.5, 1 + 0.07 / plot_height, "Current Cost:", fontsize=11, ha="center", transform=box.transAxes)
 
     # Note under the plot, stays blank until {update_last_image} is used
-    plot_note = box.text(0.5, -0.19, "", fontsize=8.5, ha="center", va="top", color="dimgray", transform=box.transAxes)
+    plot_note = box.text(0.5, -0.47 / plot_height, "", fontsize=8.5, ha="center", va="top", color="dimgray", transform=box.transAxes)
 
     return {
         "plot_note": plot_note,
@@ -250,6 +252,25 @@ def add_cost_plot(window, total_width, num_steps):
         "cost_text": cost_text,
         "num_steps": num_steps
     }
+
+
+def add_parameter_math(window, total_width, neuron_ct):
+    # Shows how many parameters the network has, below the cost plot, with one line of math for each layer
+    total_height = main_height + strip_height
+    right = total_width - 0.24                              # Inches, lines up with the right side of the plot
+    left = right - cost_plot_width                          # Inches, lines up with the left side of the plot
+    height = strip_height + 1.1                             # Inches, moves down as lines are added
+
+    # Every neuron has 1 weight for each neuron in the layer before it, plus 1 bias
+    total = sum(neuron_ct[i] * neuron_ct[i-1] + neuron_ct[i] for i in range(1, len(neuron_ct)))
+    window.text(left / total_width, height / total_height, f"Total Parameters: {total:,}", fontsize=11, fontweight="bold")
+
+    for i in range(1, len(neuron_ct)):
+        height = height - 0.2
+        layer_total = neuron_ct[i] * neuron_ct[i-1] + neuron_ct[i]
+        window.text(left / total_width, height / total_height, f"Layer {i}", fontsize=9)
+        window.text((left + 0.75) / total_width, height / total_height, f"{neuron_ct[i]} x {neuron_ct[i-1]} + {neuron_ct[i]}", fontsize=9)
+        window.text(right / total_width, height / total_height, f"{layer_total:,}", fontsize=9, ha="right")
 
 
 def refresh(vis):
@@ -288,7 +309,7 @@ def create_visualizer(neuron_ct, rows, cols, num_steps=None):
     image_title = "Input Image\n(Handwritten Digit)" if num_steps is None else "Example of a\nTraining Input Image"
     # Test image, starts out blank
     box = add_box(fig, left, image_width, image_width * window_width / main_height, f"{image_title}\n{rows} x {cols} = {rows * cols} Pixels")
-    image_pic = box.imshow(np.zeros((rows, cols)), cmap="gray", vmin=0, vmax=1, aspect="auto")
+    image_pic = box.imshow(np.zeros((rows, cols)), cmap=activation_colors, vmin=0, vmax=1, aspect="auto")
     image_pic.set_visible(False)
     left = left + image_width + gap
 
@@ -359,6 +380,7 @@ def create_visualizer(neuron_ct, rows, cols, num_steps=None):
     if num_steps is not None:
         box.set_visible(False)
         cost_plot = add_cost_plot(window, total_width, num_steps)
+        add_parameter_math(window, total_width, neuron_ct)
 
     # Everything the update functions will need later
     vis = {

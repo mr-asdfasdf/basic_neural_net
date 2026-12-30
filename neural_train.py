@@ -12,6 +12,8 @@ import copy
 import pickle
 import gzip
 from neural_visualizer import create_visualizer, update_weights, update_cost, update_last_image
+# import os
+# os.environ["OPENBLAS_NUM_THREADS"] = "1"
 
 # ------------------------------------
 # FUNCTIONS

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Train a Neural Network</title>
+  <meta name="description" content="Train a small neural network to read handwritten digits, right in your browser, and watch its weights change as it learns.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Train a Neural Network</h1>
+    <p>Teach a small network to read handwritten digits, and watch its weights change as it learns.
+      Then test it on images it has never seen. Everything runs in your browser.
+      <a href="https://github.com/mr-asdfasdf/basic_neural_net">See the original Python code</a></p>
+  </header>
+
+  <main>
+    <section aria-labelledby="train-heading">
+      <h2 id="train-heading">1. Train</h2>
+      <div class="train">
+        <div class="controls">
+          <form id="settings">
+            <fieldset id="fields">
+              <div class="field">
+                <span class="label" id="layers-label">Neurons in each layer</span>
+                <div id="layers" role="group" aria-labelledby="layers-label"></div>
+                <small>Each layer can have 1 to 128 neurons.</small>
+              </div>
+              <div class="field">
+                <label for="steps">Training steps</label>
+                <input id="steps" type="number" min="1" max="100000" step="1" value="3000" required>
+                <small>How many times the weights get updated.</small>
+              </div>
+              <div class="field">
+                <label for="batch">Batch size</label>
+                <input id="batch" type="number" min="1" max="1000" step="1" value="100" required>
+                <small>Images averaged together for each step.</small>
+              </div>
+              <div class="field">
+                <label for="rate">Learning rate</label>
+                <input id="rate" type="number" min="0.0001" max="100" step="any" value="5" required>
+                <small>How far the weights move each step.</small>
+              </div>
+              <div class="field">
+                <label for="seed">Randomness seed</label>
+                <input id="seed" type="number" min="0" max="4294967295" step="1" value="199" required>
+                <small>The same seed and settings always train the same network.</small>
+              </div>
+            </fieldset>
+            <div class="buttons">
+              <button id="start" class="primary" type="submit">Start training</button>
+              <button id="pause" type="button" hidden>Pause</button>
+              <button id="stop" type="button" hidden>Stop and test</button>
+              <button id="reset-all" type="button">Reset</button>
+            </div>
+            <label class="check"><input id="slow" type="checkbox"> Slow motion, to see the first steps</label>
+          </form>
+
+          <div class="progress">
+            <p id="status" role="status">Ready to train.</p>
+            <progress id="progress" max="1" value="0" aria-label="Training progress"></progress>
+          </div>
+        </div>
+
+        <div id="train-view">
+          <div class="pics-box">
+            <h3>Layer 1 weights (just visually rearranged)</h3>
+            <p id="pics-note"></p>
+            <div id="pics"></div>
+          </div>
+          <div class="live">
+            <div class="live-net">
+              <h3 id="net-title">Starting weights, before training</h3>
+              <div id="train-net" class="net" tabindex="0" role="group" aria-label="Diagram of the network during training"></div>
+              <div class="keys"></div>
+            </div>
+            <div class="cost">
+              <div class="cost-head">
+                <h3>Gradient descent<small>Cost at each step (lower is better)</small></h3>
+                <div class="legend">
+                  <span><i style="background:lightsteelblue"></i>Batch average</span>
+                  <span><i style="background:navy"></i>Smoothed, last 100 steps</span>
+                </div>
+              </div>
+              <div class="plot">
+                <canvas id="plot" role="img" aria-label="Line chart of cost at each training step"></canvas>
+                <div id="tooltip" hidden></div>
+              </div>
+              <h3 id="param-total"></h3>
+              <table id="param-math"><tbody></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="test-heading">
+      <h2 id="test-heading">2. Test</h2>
+      <p id="test-intro">Train a network first. Then you can test it here on images it has never seen.</p>
+      <form id="test-form" hidden>
+        <div class="field">
+          <label for="test-count">Number of Images to Test</label>
+          <input id="test-count" type="number" min="1" max="10000" step="1" value="100" required>
+          <small>Up to 10,000.</small>
+        </div>
+        <div class="field">
+          <label for="test-seed">Randomness seed</label>
+          <input id="test-seed" type="number" min="0" max="4294967295" step="1" value="199" required>
+          <small>Picks which images get tested.</small>
+        </div>
+        <button id="test-run" class="primary" type="submit">Test my network</button>
+        <span id="test-error" role="alert"></span>
+      </form>
+
+      <div id="test-view" hidden>
+        <p id="score" role="status"></p>
+        <div class="browse">
+          <button id="prev" type="button">Previous</button>
+          <button id="next" type="button">Next</button>
+          <span id="position"></span>
+          <label class="check"><input id="wrong-only" type="checkbox"> Only wrong guesses</label>
+          <span class="hint">The left and right arrow keys work too.</span>
+        </div>
+      </div>
+
+      <h3 id="test-title"></h3>
+      <div id="test-net" class="net" role="group" aria-label="Diagram of the network guessing a digit"></div>
+      <div class="keys"></div>
+    </section>
+  </main>
+
+  <script src="network.js"></script>
+  <script src="visualizer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
