@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 import copy
 import pickle
 import gzip
+from neural_visualizer import create_visualizer, update_weights, update_cost, update_last_image
 
 # ------------------------------------
 # FUNCTIONS
@@ -126,7 +127,7 @@ for i in range(10):
 # Setting Up Nerual Networks Layer Archetecture
 # ------------------------------------
 
-neuron_ct = np.array([pix_ct, 16, 16, 10])  # NUMBER OF ACTIVE NEURONS AT EACH LEVEL
+neuron_ct = np.array([pix_ct, 24, 24, 10])  # NUMBER OF ACTIVE NEURONS AT EACH LEVEL
 num_levels = len(neuron_ct)                 # Number of levesl
 num_layers = len(neuron_ct) - 1             # Number of layers
 
@@ -137,7 +138,7 @@ num_layers = len(neuron_ct) - 1             # Number of layers
 num_steps  = 10000              # Number of steps of training
 batch_size = 100                # Number of images to average their gradients together per step
 learning_rate = 5               # Learning rate, how much to update the parameters based of their gradients
-export_file_name = "param1.pkl"     # Name of file the final parameters will be saved as, in a pickle file, [.pkl]
+export_file_name = "param2.pkl"     # Name of file the final parameters will be saved as, in a pickle file, [.pkl]
 
 if __name__ == "__main__":
     # -------------------------------
@@ -163,7 +164,7 @@ if __name__ == "__main__":
     #       3) Use the average gradients of bath to modify the parameters based of the learning rate
 
     # ----------------------------
-    # Plotting live cost function, as training happens
+    # Live Plotting and Live Neural Visulaizer, as training happens
     # ---------------------------- 
     smoothing_window = 100
     cost_history = []
@@ -176,6 +177,9 @@ if __name__ == "__main__":
     fig_cost.set_ylabel("avg cost")
     fig_cost.set_ylim(0, 0.15)
     fig_cost.set_xlim(0, num_steps)
+
+    # Initializing Neural Visulaizer
+    vis = create_visualizer(neuron_ct, rows, cols, num_steps)
 
     # ----------------------------
     # TRAINING LOOP, runs once for each training step, runs {num_steps} times
@@ -290,6 +294,9 @@ if __name__ == "__main__":
             fig_cost.relim()
             # fig_cost.autoscale_view(scaley=False)
             fig_cost.set_title(f"Training Step = {s}   Cost = {smooth_cost_history[-1]:.4f}")
+            update_cost(vis, s, cost_history, smooth_cost_history)
+            update_last_image(vis, a, y_img[-1], e_img[-1], c_img[-1], batch_size)
+            update_weights(vis, w)
             plt.pause(0.001)
 
 
