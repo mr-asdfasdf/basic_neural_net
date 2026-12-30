@@ -70,7 +70,7 @@ function showPreview() {
   if (settings || boxes.some((box) => !box.validity.valid)) return;
 
   const neuronCt = [PIX_CT, ...hidden.map(Number), OUTPUTS];
-  const { w } = createParameters(neuronCt, new NumpyRandom(Number($("seed").value)));
+  const { w, b } = createParameters(neuronCt, new NumpyRandom(Number($("seed").value)));
   trainVis = createVisualizer($("train-net"), neuronCt, true);
   neuronPics = createNeuronPics($("pics"), $("pics-note"), neuronCt[1]);
   showImageNote();
@@ -79,13 +79,13 @@ function showPreview() {
   drawWeights(trainVis, w);
   drawNeuronPics(neuronPics, w[1]);
   // Section 2 shows this network too, unless there is a trained one to show
-  if (!trained) showTestNetwork("Not trained yet", neuronCt, w);
+  if (!trained) showTestNetwork("Not Trained Yet", neuronCt, w, b);
 
   costs = [];
   smooth = [];
   hover = null;
   plotSteps = Number($("steps").value);
-  $("net-title").textContent = "Starting weights, before training";
+  $("net-title").textContent = "Starting Weights, Before Training";
   $("progress").value = 0;
   $("status").textContent = "Ready to train.";
   showPlot();
@@ -132,7 +132,7 @@ $("settings").onsubmit = (event) => {
   $("test-view").hidden = true;
   $("test-intro").textContent = "Your network is still training. You can test it here when it finishes.";
   $("status").textContent = "Loading 60,000 training images…";
-  $("net-title").textContent = "Weights updating live";
+  $("net-title").textContent = "Weights Updating Live";
   setTraining(true);
   worker.postMessage({ type: "train", settings, slow: $("slow").checked });
 };
@@ -179,7 +179,7 @@ function receive({ data: message }) {
   if (message.type === "done") {
     addCosts(message.costs);
     trained = { neuronCt: settings.neuronCt, w: message.w, b: message.b };
-    $("net-title").textContent = "Trained weights";
+    $("net-title").textContent = "Trained Weights";
     drawWeights(trainVis, trained.w);
     drawNeuronPics(neuronPics, trained.w[1]);
     showPlot();
@@ -187,7 +187,7 @@ function receive({ data: message }) {
     $("status").textContent = message.step < settings.numSteps ? `Stopped after ${steps} steps.` : `Finished all ${steps} steps.`;
     $("test-intro").textContent = `Your network (${trained.neuronCt.join(" → ")}, ${steps} steps, seed ${settings.seed}) is ready to test on images it has never seen.`;
     $("test-form").hidden = false;
-    showTestNetwork("Trained, ready to test", trained.neuronCt, trained.w);
+    showTestNetwork("Trained, Ready to Test", trained.neuronCt, trained.w, trained.b);
     settings = null;
     setTraining(false);
     if (testWhenDone) {
@@ -272,14 +272,17 @@ let testDataPromise = null;
 let results = [];               // One entry per image tested: { n, label, correct }
 let shown = [];                 // The results being browsed, either all of them or only the wrong ones
 let position = 0;
-let testVis, testData;
+let testVis, testData, neuronMath;
 
 // Shows a network in section 2 before it has been given any images
-function showTestNetwork(title, neuronCt, w) {
+function showTestNetwork(title, neuronCt, w, b) {
   $("test-title").textContent = title;
   testVis = createVisualizer($("test-net"), neuronCt, false);
   drawBlank(testVis);
   drawWeights(testVis, w);
+  neuronMath = createNeuronMath($("neuron-math"), neuronCt, w[1], b[1]);
+  drawBlankMath(neuronMath);
+  $("math-hint").hidden = false;
 }
 
 $("test-form").onsubmit = async (event) => {
@@ -314,7 +317,9 @@ $("test-form").onsubmit = async (event) => {
   $("wrong-only").checked = false;
   $("wrong-only").disabled = correct === count;
   $("test-view").hidden = false;
-  $("test-title").textContent = "Trained network guessing digits";
+  document.activeElement.blur();        // Leaves the number box, so the arrow keys work right away
+  $("test-title").textContent = "Trained Network Guessing Digits";
+  $("math-hint").hidden = true;
   chooseShown();
 };
 
@@ -327,8 +332,10 @@ $("wrong-only").onchange = chooseShown;
 
 function showResult() {
   const { n, label } = shown[position];
-  drawImage(testVis, forward(trained.neuronCt, trained.w, trained.b, getPixels(testData, n)), label);
-  $("position").textContent = `${position + 1} of ${shown.length} (test image ${n})`;
+  const a = forward(trained.neuronCt, trained.w, trained.b, getPixels(testData, n));
+  drawImage(testVis, a, label);
+  drawNeuronMath(neuronMath, a);
+  $("position").innerHTML = `Image ${position + 1} of ${shown.length}<small>Test image number ${n}</small>`;
 }
 
 // Adding shown.length before % makes going left from the first image wrap around to the last
@@ -341,7 +348,7 @@ $("next").onclick = () => move(1);
 
 document.addEventListener("keydown", (event) => {
   // Leave the arrows alone while a number box is being typed in, or a diagram is being scrolled
-  if ($("test-view").hidden || event.target.matches("input[type=number], .net")) return;
+  if ($("test-view").hidden || event.target.matches("input[type=number], .net, .math-scroll")) return;
   if (event.key === "ArrowLeft") move(-1);
   else if (event.key === "ArrowRight") move(1);
   else return;

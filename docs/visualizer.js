@@ -125,7 +125,7 @@ function drawImage(vis, a, label) {
   vis.guess.pic.textContent = guess;
   const correct = guess === label;
   vis.guess.foot.innerHTML = `<span class="verdict ${correct ? "right" : "wrong"}">${correct ? "Correct!" : "Wrong!"}</span>
-    Correct answer: ${label}<br>Cost of this image: ${imageCost(output, label).toFixed(4)}`;
+    Correct answer: ${label}<br>Cost ("error") of this guess: ${imageCost(output, label).toFixed(4)}`;
 }
 
 // ------------------------------------
@@ -152,6 +152,60 @@ function drawNeuronPics(canvases, w1) {
   });
 }
 
+// ------------------------------------
+// How each neuron in a[1] is calculated, one row per neuron:
+// image x weights = result,   sum + bias = z,   sigmoid(z) = a[1]
+// ------------------------------------
+function createNeuronMath(table, neuronCt, w1, b1) {
+  const heading = (title, details) => `<th scope="col">${title ? `<b>${title}</b>` : ""}${details}</th>`;
+  table.innerHTML = `<thead><tr><td></td>
+    ${heading("Input image", "28 x 28 = 784 pixels")}<td></td>
+    ${heading("Layer 1 weights", "Each column of w[1] is<br>rearranged into its own<br>28 x 28 weight matrix")}<td></td>
+    ${heading("Result", "")}<td></td>${heading("Sum", "")}<td></td>${heading("Bias", "")}<td></td>${heading("z", "")}<td></td>
+    ${heading("Layer 1<br>activations", `Layer 1<br>neurons<br>a[1]: ${neuronCt[1]} x 1`)}<td></td>
+    </tr></thead><tbody></tbody>`;
+
+  const limit = getLimit(w1);
+  const rows = [];
+  for (let j = 0; j < neuronCt[1]; j++) {
+    const row = table.tBodies[0].insertRow();
+    row.innerHTML = `<th scope="row">Neuron ${j}</th>
+      <td><canvas></canvas></td><td>×</td><td><canvas></canvas></td><td>=</td><td><canvas></canvas></td><td>→</td>
+      <td class="sum"></td><td>+</td><td>${b1[j].toFixed(2)}</td><td>=</td><td class="z"></td><td>sigmoid →</td>
+      <td><canvas></canvas></td><td class="value"></td>`;
+    const [image, weights, result, output] = row.querySelectorAll("canvas");
+    // The weights and bias stay the same for every image, so they only get drawn once
+    paint(weights, 28, 28, (r, c) => w1[j * PIX_CT + r * 28 + c], weightColor(limit));
+    rows.push({ image, result, output, sum: row.querySelector(".sum"), z: row.querySelector(".z"), value: row.querySelector(".value") });
+  }
+  return { rows, w1, b1, limit };
+}
+
+// Before any image is given: a blank image, plain yellow neurons, and dashes for the numbers that need an image
+function drawBlankMath(math) {
+  for (const row of math.rows) {
+    paint(row.image, 28, 28, () => 0, activationColor);
+    paint(row.result, 28, 28, () => 0, weightColor(math.limit));
+    paint(row.output, 1, 1, () => 1, activationColor);
+    for (const number of [row.sum, row.z, row.value]) number.textContent = "–";
+  }
+}
+
+// Fills in the rows for one image. {a} is every layer's activations for that image
+function drawNeuronMath(math, a) {
+  math.rows.forEach((row, j) => {
+    // Each weight times its matching pixel
+    const results = a[0].map((pixel, p) => pixel * math.w1[j * PIX_CT + p]);
+    const sum = results.reduce((total, result) => total + result, 0);
+    paint(row.image, 28, 28, (r, c) => a[0][r * 28 + c], activationColor);
+    paint(row.result, 28, 28, (r, c) => results[r * 28 + c], weightColor(math.limit));      // Same color scale as the weights
+    paint(row.output, 1, 1, () => a[1][j], activationColor);
+    row.sum.textContent = sum.toFixed(2);
+    row.z.textContent = (sum + math.b1[j]).toFixed(2);
+    row.value.textContent = a[1][j].toFixed(2);
+  });
+}
+
 function addColorKeys(box) {
   box.innerHTML = `
     <div>Neuron: how strongly it is on
@@ -175,7 +229,7 @@ function showParameterMath(title, body, neuronCt) {
     total += weights + biases;
     body.innerHTML += `<tr><td>Layer ${i}</td><td>${neuronCt[i]} x ${neuronCt[i - 1]} + ${biases}</td><td>${say(weights + biases)}</td></tr>`;
   }
-  title.textContent = `Total parameters: ${say(total)}`;
+  title.textContent = `Total Parameters: ${say(total)}`;
 }
 
 // ------------------------------------

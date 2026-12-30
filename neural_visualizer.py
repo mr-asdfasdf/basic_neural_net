@@ -4,8 +4,10 @@
 #
 # Layout, left to right:
 #   image | a[0] | w[1] | a[1] | w[2] | a[2] | w[3] | a[3] | guess
-# Along the bottom, only during training:
+# Along the bottom, during training:
 #   w[1] again, with each Layer 1 neuron's weights drawn as a picture the shape of the image
+# Along the bottom, during testing:
+#   one row for each Layer 1 neuron, showing how its value in a[1] is calculated
 #
 # IMPORTANT: do not import neural_train.py or neural_test.py in this file.
 # They import this file, so importing them back would make a circle.
@@ -46,6 +48,10 @@ max_pixels       = 1700         # Widest the training window can be on the scree
 main_height      = 5.9          # Inches, height of the main section
 strip_height     = 3.2          # Inches, height of the strip of neuron pictures along the bottom
 max_neuron_pics  = 48           # Most neuron pictures that fit in the strip
+math_row_height  = 1.1          # Inches, height of one row of the a[1] math during testing. Raise it for bigger pictures
+math_rows_space  = 5.5          # Inches, height of the part of the table you can see at once, scroll to see the rest
+math_top_height  = 1.6          # Inches, room for the headings above those rows
+max_tall_pixels  = 900          # Tallest the testing window can be on the screen, everything shrinks to fit
 
 
 def get_height(i):
@@ -102,6 +108,10 @@ def add_labels(box, heading, details):
     box.set_title(details, fontsize=8.5)
     box.annotate(heading, xy=(0.5, 1), xycoords="axes fraction", xytext=(0, 42), textcoords="offset points",
                  fontsize=9.5, fontweight="bold", ha="center", va="bottom")      # 42 leaves room for 3 lines of detail
+
+
+def get_image_details(rows, cols):
+    return f"Input Image\n(Handwritten Digit)\n{rows} x {cols} = {rows * cols} Pixels"
 
 
 def get_activation_details(i, neuron_ct):
@@ -273,6 +283,131 @@ def add_parameter_math(window, total_width, neuron_ct):
         window.text(right / total_width, height / total_height, f"{layer_total:,}", fontsize=9, ha="right")
 
 
+def add_neuron_math(area, neuron_ct, rows, cols, height):
+    # One row for each Layer 1 neuron, from left to right:   image x weights = result,   sum + bias = z,   sigmoid(z) = a[1]
+    neurons = neuron_ct[1]
+
+    visible = height - math_top_height                      # Inches of the table that can be seen at once
+    table_height = neurons * math_row_height                # Inches of the whole table
+
+    # Two invisible boxes, so everything inside them can be placed using inches
+    # {top} holds the headings and stays still. {box} holds the rows and can scroll
+    top = area.add_axes([0, visible / height, 1, math_top_height / height])
+    top.set_xlim(0, window_width)
+    top.set_ylim(0, math_top_height)
+    top.axis("off")
+    box = area.add_axes([0, 0, 1, visible / height])
+    box.axis("off")
+
+    def add_picture(x, y, data, colors, low, high):
+        # Draws a small square picture centered on {x}, {y}
+        size = 0.89 * math_row_height
+        left, bottom = x - size / 2, y - size / 2
+        pic = box.imshow(data, cmap=colors, vmin=low, vmax=high, aspect="auto", extent=(left, left + size, bottom, bottom + size))
+        box.add_patch(Rectangle((left, bottom), size, size, fill=False, edgecolor="gray", linewidth=0.6))
+        return pic
+
+    def add_text(x, y, words, size=9.5, **style):
+        # clip_on hides words that are scrolled out of view
+        return box.text(x, y, words, fontsize=size, ha="center", va="center", clip_on=True, **style)
+
+    top.text(window_width / 2, math_top_height - 0.2, "Activation Example: In Layer 1, How Each Neuron in a[1] Is Calculated",
+             fontsize=13, fontweight="bold", ha="center", va="center")
+    scroll_note = f"\nScroll, or Use Up / Down Arrow Keys, to See All {neurons} Neurons" if table_height > visible else ""
+    top.text(window_width / 2, math_top_height - 0.38,
+             "Each pixel of the image is multiplied by its matching weight.  All of those results are summed, the bias is added, "
+             f"and sigmoid squashes the total to between 0 and 1.{scroll_note}", fontsize=8.5, ha="center", va="top")
+
+    # Headings above the pictures, matching the labels in the main section where they show the same thing
+    heading_y = 0.06
+    for x, heading, details in [(3.6, "", get_image_details(rows, cols)),
+                                (5.3, "Layer 1 Weights", f"Each column of w[1] is\nrearranged into its own\n{rows} x {cols} weight matrix"),
+                                (6.9, "Result", ""), (8.2, "Sum", ""), (9.3, "Bias", ""), (10.4, "z", ""),
+                                (12.1, "Layer 1\nActivations", get_activation_details(1, neuron_ct))]:
+        top.text(x, heading_y, details, fontsize=8.5, ha="center", va="bottom")
+        bold_y = heading_y + (0.48 if details else 0)       # Bold heading goes above the 3 lines of detail
+        top.text(x, bold_y, heading, fontsize=9.5, fontweight="bold", ha="center", va="bottom")
+
+    pics = []
+    for j in range(neurons):
+        y = table_height - (j + 0.5) * math_row_height      # Middle of this row, row 0 is at the top
+
+        add_text(2.4, y, f"Neuron {j}", 8.5)
+        blank = np.zeros((rows, cols))
+        image = add_picture(3.6, y, blank, activation_colors, 0, 1)
+        add_text(4.45, y, "×", 12)
+        weights = add_picture(5.3, y, blank, weight_colors, -1, 1)
+        add_text(6.1, y, "=", 12)
+        result = add_picture(6.9, y, blank, weight_colors, -1, 1)
+        add_text(7.7, y, "→", 11)
+        total = add_text(8.2, y, "")
+        add_text(8.75, y, "+", 11)
+        bias = add_text(9.3, y, "")
+        add_text(9.85, y, "=", 11)
+        z = add_text(10.4, y, "")
+        add_text(11.2, y, "sigmoid →", 8.5)
+        output = add_picture(12.1, y, np.zeros((1, 1)), activation_colors, 0, 1)
+        value = add_text(12.95, y, "")
+
+        pics.append({"image": image, "weights": weights, "result": result, "output": output,
+                     "total": total, "bias": bias, "z": z, "value": value})
+
+    # Set last, because adding pictures changes the limits
+    box.set_xlim(0, window_width)
+    box.set_ylim(table_height - visible, table_height)      # Starts at the top of the table
+
+    # Scroll bar on the right side, only if there is something to scroll to
+    handle = None
+    if table_height > visible:
+        bar = area.add_axes([0.965, 0.01, 0.007, visible / height - 0.01])
+        bar.set_xticks([])
+        bar.set_yticks([])
+        bar.set_facecolor("whitesmoke")
+        bar.set_xlim(0, 1)
+        bar.set_ylim(0, table_height)
+        handle = bar.add_patch(Rectangle((0, table_height - visible), 1, visible, color="darkgray"))
+
+    table = {"box": box, "handle": handle, "visible": visible, "table_height": table_height}
+    return pics, table
+
+
+def scroll_table(vis, inches):
+    # Moves the view of the a[1] table. Positive {inches} goes down the table, negative goes back up
+    table = vis["math_table"]
+    if table is None or table["handle"] is None:
+        return
+    bottom = table["box"].get_ylim()[0] - inches
+    bottom = max(0, min(bottom, table["table_height"] - table["visible"]))      # Stops at both ends of the table
+    table["box"].set_ylim(bottom, bottom + table["visible"])
+    table["handle"].set_y(bottom)
+    vis["fig"].canvas.draw_idle()
+
+
+def show_neuron_math(vis, a):
+    # Fills in the rows for one image. {a} is every layer's activations for that image
+    for j, row in enumerate(vis["neuron_math"]):
+        weights = vis["w1"][j]                              # Row j of w[1], all the weights going into neuron j
+        result = weights * a[0][:, 0]                       # Each weight times its matching pixel
+        total = np.sum(result)
+
+        row["image"].set_data(a[0].reshape(vis["image_shape"]))
+        row["weights"].set_data(weights.reshape(vis["image_shape"]))
+        row["result"].set_data(result.reshape(vis["image_shape"]))
+        row["weights"].set_clim(-vis["w1_limit"], vis["w1_limit"])
+        row["result"].set_clim(-vis["w1_limit"], vis["w1_limit"])     # Same color scale as the weights
+        row["output"].set_data(a[1][j:j+1])
+        row["total"].set_text(f"{total:.2f}")
+        row["value"].set_text(f"{a[1][j, 0]:.2f}")
+
+        # The bias and z are only known if {b} was given to update_weights
+        if vis["b1"] is None:
+            row["bias"].set_text("b")
+            row["z"].set_text("z")
+        else:
+            row["bias"].set_text(f"{vis['b1'][j, 0]:.2f}")
+            row["z"].set_text(f"{total + vis['b1'][j, 0]:.2f}")
+
+
 def refresh(vis):
     # Asks the window to redraw itself with the newest data
     vis["fig"].canvas.draw_idle()
@@ -291,10 +426,13 @@ def create_visualizer(neuron_ct, rows, cols, num_steps=None):
 
     # One window, split into a main section on top and a strip along the bottom
     if num_steps is None:
-        # Testing: just the main section, a little wider if there are many layers
+        # Testing: the main section, a little wider if there are many layers, with the a[1] math below it
         total_width = max(window_width, get_testing_width(num_levels))
-        window = plt.figure(figsize=(total_width, main_height))
-        fig = window.subfigures(1, 2, width_ratios=[window_width, total_width - window_width + 0.01])[0]
+        math_height = math_top_height + min(math_rows_space, neuron_ct[1] * math_row_height)
+        dpi = min(100, max_tall_pixels / (main_height + math_height))
+        window = plt.figure(figsize=(total_width, main_height + math_height), dpi=dpi)
+        everything = window.subfigures(1, 2, width_ratios=[window_width, total_width - window_width + 0.01])[0]
+        fig, math_area = everything.subfigures(2, 1, height_ratios=[main_height, math_height])
     else:
         total_width = get_training_width(num_levels)
         dpi = min(100, max_pixels / total_width)        # Pixels per inch, lower makes everything smaller
@@ -306,9 +444,11 @@ def create_visualizer(neuron_ct, rows, cols, num_steps=None):
     weight_pics = [None] * num_levels           # The blue blocks, weight_pics[i] shows w[i], [0] is unused just like w[0]
     left = 0.02                                 # Where the next box starts, moves right as boxes are added
 
-    image_title = "Input Image\n(Handwritten Digit)" if num_steps is None else "Example of a\nTraining Input Image"
+    image_title = get_image_details(rows, cols)
+    if num_steps is not None:
+        image_title = f"Example of a\nTraining Input Image\n{rows} x {cols} = {rows * cols} Pixels"
     # Test image, starts out blank
-    box = add_box(fig, left, image_width, image_width * window_width / main_height, f"{image_title}\n{rows} x {cols} = {rows * cols} Pixels")
+    box = add_box(fig, left, image_width, image_width * window_width / main_height, image_title)
     image_pic = box.imshow(np.zeros((rows, cols)), cmap=activation_colors, vmin=0, vmax=1, aspect="auto")
     image_pic.set_visible(False)
     left = left + image_width + gap
@@ -359,6 +499,11 @@ def create_visualizer(neuron_ct, rows, cols, num_steps=None):
         add_link(everything, weight_pics[1].axes)
         neuron_pics = add_neuron_pics(strip, neuron_ct[1], rows, cols)
 
+    # The rows showing how a[1] is calculated. Only during testing
+    neuron_math, math_table = [], None
+    if num_steps is None:
+        neuron_math, math_table = add_neuron_math(math_area, neuron_ct, rows, cols, math_height)
+
     # Keys that explain the colors
     activation_key = add_color_key(fig, 0.35, activation_colors, "Activation: How Strongly a Neuron Is On", "0 (Off)", "0.5", "1 (Fully On)")
     add_color_key(fig, 0.60, weight_colors, "Weight: How One Neuron Affects the Next", "Negative\n(Turns It Down)", "0\n(No Effect)", "Positive\n(Turns It Up)")
@@ -387,6 +532,11 @@ def create_visualizer(neuron_ct, rows, cols, num_steps=None):
         "fig": window,
         "main": fig,
         "neuron_pics": neuron_pics,
+        "neuron_math": neuron_math,
+        "math_table": math_table,
+        "w1": None,             # Filled in by update_weights
+        "b1": None,
+        "w1_limit": 1,
         "neuron_ct": neuron_ct,
         "image_shape": (rows, cols),
         "image_pic": image_pic,
@@ -409,15 +559,29 @@ def create_visualizer(neuron_ct, rows, cols, num_steps=None):
     def on_key(event):
         if event.key == " ":                        # " " is the space bar
             vis["paused"] = not vis["paused"]       # Flips True to False, or False to True
+        elif event.key == "down":
+            scroll_table(vis, math_row_height)      # Moves by one row
+        elif event.key == "up":
+            scroll_table(vis, -math_row_height)
+
+    # Runs every time the mouse wheel or trackpad scrolls over this window
+    def on_scroll(event):
+        scroll_table(vis, -0.3 * event.step)        # {step} is negative when scrolling down
 
     window.canvas.mpl_connect("key_press_event", on_key)
+    window.canvas.mpl_connect("scroll_event", on_scroll)
     return vis
 
 
 # ------------------------------------
 # UPDATE THE WEIGHTS (blue)
 # ------------------------------------
-def update_weights(vis, w):
+# {b} is optional, give it during testing so the a[1] math can show each bias
+def update_weights(vis, w, b=None):
+    vis["w1"] = w[1]
+    if b is not None:
+        vis["b1"] = b[1]
+
     # Stop with a clear message if these weights were made for a different network than {neuron_ct} describes
     sizes = [w[1].shape[1]] + [w[i].shape[0] for i in range(1, len(w))]     # Layer sizes, worked out from the weights
     expected = [int(n) for n in vis["neuron_ct"]]
@@ -436,6 +600,7 @@ def update_weights(vis, w):
 
         # Layer 1's weights are also shown as pictures. Row j of w[1] is all the weights going into neuron j
         if i == 1:
+            vis["w1_limit"] = limit
             for j in range(len(vis["neuron_pics"])):
                 vis["neuron_pics"][j].set_data(w[1][j].reshape(vis["image_shape"]))
                 vis["neuron_pics"][j].set_clim(-limit, limit)
@@ -461,6 +626,7 @@ def update_cost(vis, step, cost_history, smooth_cost_history):
 def update_activations(vis, a, answer=None):
     vis["title_text"].set_text("Testing: Trained Weights Guessing Digits")
     show_image(vis, a, answer)
+    show_neuron_math(vis, a)
     refresh(vis)
 
 

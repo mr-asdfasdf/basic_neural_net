@@ -117,26 +117,24 @@ print(magic, count, rows, cols)                             # expect 2051 60000 
 
 pix_ct = rows * cols                                        # Number of pixels in an image
 
-# Sets up target vectors for images
-# One Hot Vector
-one_hot_vec = [None] * 10
+
+# Sets up a target vector which is used to convert a images label to a 10x1 vector
+label_to_target_vec = [None] * 10
 for i in range(10):
-    one_hot_vec[i] = np.zeros((10,1))
-    one_hot_vec[i][i] = 1
+    label_to_target_vec[i] = np.zeros((10,1))
+    label_to_target_vec[i][i] = 1
 
-
-# ------------------------------------
-# Setting Up Nerual Networks Layer Archetecture
-# ------------------------------------
-
-neuron_ct = np.array([pix_ct, 24, 24, 10])  # NUMBER OF ACTIVE NEURONS AT EACH LEVEL
-num_levels = len(neuron_ct)                 # Number of levesl
-num_layers = len(neuron_ct) - 1             # Number of layers
 
 # -------------------------------
 # MAIN SCRIPT
 # -------------------------------
 
+# Setting Up Nerual Networks Layer Archetecture
+neuron_ct = np.array([pix_ct, 24, 24, 10])  # NUMBER OF ACTIVE NEURONS AT EACH LEVEL
+num_levels = len(neuron_ct)                 # Number of levesl
+num_layers = len(neuron_ct) - 1             # Number of layers
+
+# Main Parameters
 num_steps  = 10000              # Number of steps of training
 batch_size = 100                # Number of images to average their gradients together per step
 learning_rate = 5               # Learning rate, how much to update the parameters based of their gradients
@@ -244,7 +242,7 @@ if __name__ == "__main__":
                 z[i], a[i] = calc_activations(w[i],a[i-1],b[i])
 
             # Calculate the cost for this one image, based on the current parameters
-            y_img[n-start] = one_hot_vec[img_label]             # Populating target for this image
+            y_img[n-start] = label_to_target_vec[img_label]             # Populating target for this image
             e_img[n-start] = (a[-1] - y_img[n-start]) ** 2      # Elemental error for this image
             c_img[n-start] = np.mean(e_img[n-start])            # Average cost for these parametes for this one image across all its actiavotrs
             

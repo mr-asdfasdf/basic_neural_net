@@ -8,7 +8,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from neural_train import load_idx, calc_activations, get_image_raw, get_image_label, show_image_window    # Import functions
-from neural_train import pix_ct, num_levels, neuron_ct, one_hot_vec, rows, cols   # Import variables
+from neural_train import pix_ct, num_levels, neuron_ct, label_to_target_vec, rows, cols   # Import variables
 import pickle
 from neural_visualizer import create_visualizer, update_weights, browse_results
 # -------------------------------------
@@ -86,7 +86,7 @@ for n in range(start, stop):
 
     # Record the resultant arrays
     a_img[ii] = a[-1]                                       # Resultant final activation for each image                  
-    y_img[ii] = one_hot_vec[img_label]                      # Correct final activation for each image
+    y_img[ii] = label_to_target_vec[img_label]                      # Correct final activation for each image
 
     # Record the results
     confidence[ii] = np.max(a_img[ii])                      # Confidene in the final guess for each image
@@ -129,5 +129,5 @@ print(f"avg score is {avg_score}")
 # Show Neural Visulaizer
 # -------------------------------------
 vis = create_visualizer(neuron_ct, rows, cols)
-update_weights(vis, w)
+update_weights(vis, w, b)
 browse_results(vis, all_a, answer, start)

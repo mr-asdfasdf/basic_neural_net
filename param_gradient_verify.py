@@ -1,7 +1,8 @@
   
 
+# NOT ACTIVELY USED
 
-# Add thisd back into param_train.py to verify the gradient is correct
+# Add this back into param_train.py to verify the gradient is correct
 # This code makes a small change to 1 parameter (test_pont)  and runs forward propegation
 # Then calculates the differenc in the cost and divides it by the size of the changes to calculate the slope (gradient) manually
 # Then it compares it to the gradient calculated via the partial derviative methods.
